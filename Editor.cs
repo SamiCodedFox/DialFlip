@@ -21,10 +21,8 @@ public class Slot {
         var size=new Slot("Brush size",Keys.OemOpenBrackets,Keys.OemCloseBrackets,true);
         var opacity=new Slot("Opacity",Keys.Control|Keys.OemOpenBrackets,Keys.Control|Keys.OemCloseBrackets,true);
         if(ps) return new[]{zoom,new Slot(),new Slot(),new Slot(),size,new Slot(),new Slot(),new Slot()};
-        return new[]{rotation,zoom,new Slot("Brush size",(Keys)size.Left,(Keys)size.Right,true),
-            new Slot("Opacity",(Keys)opacity.Left,(Keys)opacity.Right,true),size,opacity,
-            new Slot("Rotate view",(Keys)rotation.Left,(Keys)rotation.Right,true),
-            new Slot("Zoom",(Keys)zoom.Left,(Keys)zoom.Right,true)};
+        return new[]{rotation,zoom,new Slot(),new Slot(),
+                     size,opacity,new Slot(),new Slot()};
     }
     public static void Validate(Slot[] slots) {
         if(slots==null || slots.Length!=8) throw new InvalidDataException("Expected eight slots.");
@@ -82,11 +80,16 @@ class Editor : Form {
         b.Click+=(o,e)=>{CancelCapture();click();}; Controls.Add(b);return b;
     }
     static string Caption(Keys k) {
-        if(k==Keys.None)return "Set keys";
+        if(k==Keys.None)return "+ Set shortcut";
+        if(k==Keys.OemQuotes)return "Apostrophe  (')";
+        if(k==Keys.OemMinus)return "Minus  (-)";
         string v=new KeysConverter().ConvertToInvariantString(k);
         return v.Replace("OemMinus","-").Replace("Oem7","'").Replace("OemQuotes","'").Replace("Oem4","[").Replace("OemOpenBrackets","[").Replace("Oem6","]").Replace("OemCloseBrackets","]").Replace("Subtract","Num -").Replace("Add","Num +");
     }
-    void SetKey(int i,Keys k){shortcuts[i].Tag=k;shortcuts[i].Text=Caption(k);}
+    void SetKey(int i,Keys k){
+        shortcuts[i].Tag=k;shortcuts[i].Text=Caption(k);
+        shortcuts[i].ForeColor=k==Keys.None?Color.SlateGray:ink;
+    }
     void CancelCapture() {
         if(capture<0)return;
         Button b=shortcuts[capture]; b.BackColor=Color.White;b.Text=Caption((Keys)b.Tag);capture=-1;
@@ -168,7 +171,7 @@ class Editor : Form {
     }
     public Editor(bool preview) {
         SuspendLayout();
-        Text="DialFlip   /   0.1 beta";Font=new Font("Segoe UI",10);ForeColor=ink;BackColor=Color.FromArgb(244,247,251);
+        Text="DialFlip   /   0.1.1 beta";Font=new Font("Segoe UI",10);ForeColor=ink;BackColor=Color.FromArgb(244,247,251);
         ClientSize=new Size(710,644);FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;
         StartPosition=FormStartPosition.CenterScreen; AutoScaleDimensions=new SizeF(96,96);AutoScaleMode=AutoScaleMode.Dpi;
         TextAt("DialFlip",24,11,195,43,21,true).ForeColor=teal;
@@ -182,7 +185,8 @@ class Editor : Form {
         Btn("Export",580,93,102,()=>Share(true));
         for(int w=0;w<2;w++) {
             int y=138+197*w;
-            TextAt(w==0?"TOP WHEEL":"BOTTOM WHEEL",25,y,280,26,10,true).ForeColor=teal;
+            TextAt(w==0?"TOP WHEEL":"BOTTOM WHEEL",25,y,143,26,10,true).ForeColor=teal;
+            TextAt("Mode name",179,y,130,26,9,true);
             TextAt("Counterclockwise",322,y,174,26,9,true);TextAt("Clockwise",509,y,170,26,9,true);
             for(int pos=0;pos<4;pos++) {
                 int i=4*w+pos, row=y+30+39*pos;
@@ -197,7 +201,7 @@ class Editor : Form {
                 }
             }
         }
-        hint.Bounds=new Rectangle(26,534,660,38);hint.Text="Click a shortcut and press the new keys. Esc cancels. Minimize to tray. X exits.";Controls.Add(hint);
+        hint.Bounds=new Rectangle(26,534,660,38);hint.Text="To add a mode, name a blank row, set both shortcuts and check its box. Save changes.";Controls.Add(hint);
         Btn("Load defaults",26,586,141,()=>{if(Discard()){Fill(Slot.Defaults(selected==1),false);dirty=true;}});
         Btn("Minimize to tray",340,586,161,()=>{if(!dirty)Hide();else hint.Text="Save changes before hiding the window.";});
         var save=Btn("Save changes",513,586,169,Save);save.Enabled=!preview;save.BackColor=teal;save.ForeColor=Color.White;
